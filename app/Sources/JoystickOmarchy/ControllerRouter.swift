@@ -14,6 +14,10 @@ final class ControllerRouter {
     private var registry = ActiveControllerRegistry<ObjectIdentifier>()
     /// Filtro de rajadas do DualShock 4 (`BUG-20260922-33HN`), por controle.
     private var debouncers: [ObjectIdentifier: ButtonDebouncer] = [:]
+    /// Botões traseiros do GameSir, por controle, e os botões à espera de saber se o L1 é de um deles.
+    private var paddles: [ObjectIdentifier: PaddleFilter] = [:]
+    private var waiting: [(button: ButtonID, pressed: Bool, time: UInt64)] = []
+    private var waitingFlush: DispatchWorkItem?
     private var gamepads: [ObjectIdentifier: Gamepad] = [:]
     private var engine: PointerMotionEngine
     private var scroll: ScrollMapper
@@ -51,7 +55,10 @@ final class ControllerRouter {
     func attach(_ gamepad: Gamepad, onGone: @escaping () -> Void) {
         let key = ObjectIdentifier(gamepad)
         gamepads[key] = gamepad
-        if gamepad.info.model == .dualShock4 { debouncers[key] = ButtonDebouncer() }
+        if gamepad.info.model == .dualShock4 {
+            debouncers[key] = ButtonDebouncer()
+            paddles[key] = PaddleFilter()
+        }
         _ = registry.connect(key: key, info: gamepad.info, accepted: true)
         say("conectado: \(gamepad.info.name) (\(gamepad.info.model.rawValue), \(gamepad.info.connection.rawValue))"
             + (registry.isActive(key) ? "" : ", na fila"))
@@ -105,6 +112,9 @@ final class ControllerRouter {
     func releaseAll() {
         gameHold?.cancel()
         gameHold = nil
+        waitingFlush?.cancel()
+        waitingFlush = nil
+        waiting.removeAll()
         windowLayer = WindowLayer()
         shortcuts.releaseAll()
         clicks.releaseAll().forEach(pointer.post)
@@ -124,6 +134,7 @@ final class ControllerRouter {
         }
         gamepads[key] = nil
         debouncers[key] = nil
+        paddles[key] = nil
         onControllersChange?()
         say("desconectado: \(outcome.removed?.name ?? "controle")" + (outcome.promoted.map { "; ativo: \($0.name)" } ?? ""))
     }
@@ -133,8 +144,12 @@ final class ControllerRouter {
         switch change {
         case .button(let button, let pressed):
             if let model = registry.info(for: key)?.model, ButtonDebouncer.applies(to: button, model: model),
-               !debounce(button, pressed: pressed, from: key, time: time) { return }
-            deliver(button, pressed: pressed, from: key, time: time)
+               !debounce(button, pressed: pressed, from: key, time: time) {
+                if !pressed { trackPaddle(button, pressed: false, from: key, time: time) }
+                return
+            }
+            route(button, pressed: pressed, from: key, time: time)
+            trackPaddle(button, pressed: pressed, from: key, time: time)
         case .leftStick(let x, let y):
             guard registry.isActive(key), !gameMode.isActive else { return }
             let stick = Normalization.stick(x: x, y: y, deadzone: settings.deadzone)
@@ -151,6 +166,50 @@ final class ControllerRouter {
             }
             apply(out)
         }
+    }
+
+    /// Tira o L1 da camada enquanto ele for da gravação de um botão traseiro. O soltar é medido antes do filtro de
+    /// rajadas, que o atrasa.
+    private func trackPaddle(_ button: ButtonID, pressed: Bool, from key: ObjectIdentifier, time: UInt64) {
+        guard registry.isActive(key), !gameMode.isActive,
+              let effect = pressed ? paddles[key]?.press(button, at: time) : paddles[key]?.release(button, at: time) else { return }
+        let modifier = PaddleFilter.modifier
+        switch effect {
+        case .none: break
+        case .lift: if shortcuts.heldModifiers.contains(modifier) { shortcuts.handle(modifier, pressed: false) }
+        case .restore:
+            if shortcuts.isModifier(modifier), registry.pressed.contains(modifier), onIdentify == nil, !palette.isOpen {
+                shortcuts.handle(modifier, pressed: true)
+            }
+        }
+        if effect == .lift { flushWaiting(from: key) }
+    }
+
+    /// Entrega o botão, ou o retém enquanto o L1 recém-apertado ainda puder ser de um botão traseiro.
+    private func route(_ button: ButtonID, pressed: Bool, from key: ObjectIdentifier, time: UInt64) {
+        guard registry.isActive(key), !gameMode.isActive, !ShortcutConfig.pointerButtons.contains(button) else {
+            return deliver(button, pressed: pressed, from: key, time: time)
+        }
+        if button == PaddleFilter.modifier { flushWaiting(from: key) }
+        if waiting.contains(where: { $0.button == button }) {
+            waiting.append((button, pressed, time))
+        } else if pressed, !shortcuts.isModifier(button), let delay = paddles[key]?.delayNs(for: button, at: time) {
+            waiting.append((button, pressed, time))
+            guard waitingFlush == nil else { return }
+            let item = DispatchWorkItem { [weak self] in self?.flushWaiting(from: key) }
+            waitingFlush = item
+            queue.asyncAfter(deadline: .now() + .nanoseconds(Int(delay)), execute: item)
+        } else {
+            deliver(button, pressed: pressed, from: key, time: time)
+        }
+    }
+
+    private func flushWaiting(from key: ObjectIdentifier) {
+        waitingFlush?.cancel()
+        waitingFlush = nil
+        let events = waiting
+        waiting.removeAll()
+        for event in events { deliver(event.button, pressed: event.pressed, from: key, time: event.time) }
     }
 
     private func deliver(_ button: ButtonID, pressed: Bool, from key: ObjectIdentifier, time: UInt64) {
@@ -194,7 +253,7 @@ final class ControllerRouter {
         queue.asyncAfter(deadline: .now() + .nanoseconds(Int(ButtonDebouncer.windowNs) + 5_000_000)) { [weak self] in
             let now = MonotonicClock.nowNs()
             guard let self, self.debouncers[key]?.flush(button, at: now) == true else { return }
-            self.deliver(button, pressed: false, from: key, time: now)
+            self.route(button, pressed: false, from: key, time: now)
         }
         return false
     }
