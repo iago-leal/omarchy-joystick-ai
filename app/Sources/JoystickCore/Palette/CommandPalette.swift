@@ -29,6 +29,7 @@ public enum PaletteCloseReason: String, Sendable {
     case configChanged = "config_changed"
     /// Modo de identificação do editor ligado com a paleta aberta (`003-editor-atalhos` D-24).
     case identify
+    case gameMode = "game_mode"
 }
 
 /// Paleta padrão, usada sem arquivo ou sem a seção `palette` (`003-editor-atalhos` RN-11, D-04): a lista da

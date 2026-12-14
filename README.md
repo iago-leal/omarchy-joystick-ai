@@ -8,6 +8,7 @@ Run your [Omarchy](https://omarchy.org) desktop, and the coding agents on it, fr
   window: a terminal running Claude Code, for example.
 - **Shortcuts you change by asking.** A local MCP server lets Claude Code read and change the buttons: "make L2 + circle
   close the window".
+- **Game mode.** The controller is left to the game while one has the focus.
 - **Shortcuts editor** with a drawing of the controller, and the **battery** in the bar.
 
 > **Status: early release, not in the plugin marketplace yet.** The bar follows your language (English and Portuguese); the editor
@@ -54,7 +55,8 @@ To compile the app yourself instead of downloading it, with podman or docker:
 bash ~/.config/omarchy/plugins/iagoleal.joystick-ai/setup.sh --build
 ```
 
-After `omarchy plugin update iagoleal.joystick-ai`, run `setup.sh` again to update the app.
+After `omarchy plugin update iagoleal.joystick-ai`, run `setup.sh` again to update the app, and
+`omarchy restart shell` to load the new bar icon.
 
 ## Use
 
@@ -62,10 +64,20 @@ After `omarchy plugin update iagoleal.joystick-ai`, run `setup.sh` again to upda
 - Shortcuts live in `~/.config/joystick-ai/config.json`. Changes apply at once, whether they come from the editor, the
   MCP server or your own text editor.
 
+## Games
+
+While a game has the focus, the app stops moving the mouse and typing, and the bar icon shows a pause sign. It comes
+back when you leave the game. Recognized as games: Steam games and Big Picture, gamescope, common emulators, Moonlight,
+Omarchy's Game Vibes, windows that declare themselves games, and any other full-screen program, except browsers, that
+is reading a controller.
+
+For the rest, such as games in a browser tab, **hold PS for a second and a half** to turn game mode on or off.
+
 ## What it can access
 
-- It reads the supported controllers in `/dev/input`, without taking them over: games see the buttons too. Turn the app
-  off before playing.
+- It reads the supported controllers in `/dev/input`, without taking them over, so games always see the buttons too.
+- To recognize a game, it asks Hyprland which window has the focus, and checks whether a full-screen program has a
+  controller open. Nothing is stored.
 - The udev rule lets your logged-in session create virtual input devices. Any program you run in that session gets the
   same ability, not just this one.
 - The app itself makes no network connections. `setup.sh` downloads the app, and the Swift image with `--build`.

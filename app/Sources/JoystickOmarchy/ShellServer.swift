@@ -61,6 +61,13 @@ final class ShellServer {
         }
     }
 
+    func show(_ mode: GameMode) {
+        update {
+            $0.gameMode = mode.isActive
+            $0.gameModeManual = mode.isManual
+        }
+    }
+
     private func readStore(_ status: inout ShellStatus) {
         status.items = store.current.palette.map(ShellStatus.label)
         status.invalidConfig = store.invalid != nil

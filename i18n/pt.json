@@ -7,5 +7,7 @@
   "battery.low": "Bateria do controle baixa: %1%",
   "config.invalid": "O arquivo de atalhos tem um erro",
   "config.invalidLine": "O arquivo de atalhos tem um erro na linha %1",
-  "palette.edit": "Editar atalhos"
+  "palette.edit": "Editar atalhos",
+  "game.on": "Modo jogo: o controle é do jogo. Segure PS para usá-lo como mouse de novo",
+  "game.off": "O controle voltou a ser mouse e teclado"
 }

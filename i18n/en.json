@@ -7,5 +7,7 @@
   "battery.low": "Controller battery low: %1%",
   "config.invalid": "The shortcuts file has an error",
   "config.invalidLine": "The shortcuts file has an error on line %1",
-  "palette.edit": "Edit shortcuts"
+  "palette.edit": "Edit shortcuts",
+  "game.on": "Game mode: the controller is the game's. Hold PS to use it as a mouse again",
+  "game.off": "The controller is a mouse and keyboard again"
 }

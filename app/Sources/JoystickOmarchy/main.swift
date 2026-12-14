@@ -47,6 +47,9 @@ store.onApply = { document in
 let editorServer = EditorServer(queue: editorQueue, input: queue, store: store, controller: controller)
 let shellServer = ShellServer(queue: editorQueue, input: queue, store: store, controller: controller)
 palette.onRender = { snapshot in editorQueue.async { shellServer.show(snapshot) } }
+controller.onGameModeChange = { mode in editorQueue.async { shellServer.show(mode) } }
+let games = GameWatcher()
+games.onChange = { isGame in queue.async { controller.gameFocusChanged(isGame) } }
 controller.onControllersChange = { editorQueue.async { shellServer.refreshController() } }
 
 let signals = [SIGTERM, SIGINT, SIGHUP].map { number in
@@ -65,6 +68,7 @@ let signals = [SIGTERM, SIGINT, SIGHUP].map { number in
 }
 
 queue.async { monitor.start() }
+games.start()
 editorQueue.async {
     store.watch()
     editorServer.start()

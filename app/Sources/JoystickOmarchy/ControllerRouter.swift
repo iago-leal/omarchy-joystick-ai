@@ -26,6 +26,10 @@ final class ControllerRouter {
     /// Chamado quando um controle entra ou sai.
     var onControllersChange: (() -> Void)?
     private var lastTickNs: UInt64 = 0
+    /// No modo jogo, só PS segurado é ouvido.
+    private(set) var gameMode = GameMode()
+    var onGameModeChange: ((GameMode) -> Void)?
+    private var gameHold: DispatchWorkItem?
 
     /// Maior intervalo aceito entre ticks, para que um atraso do sistema não vire salto do cursor.
     private static let maxTickSeconds = 0.05
@@ -71,8 +75,36 @@ final class ControllerRouter {
         return (active?.info.model, .decide(hasActiveController: active != nil, charge: active?.charge))
     }
 
+    func gameFocusChanged(_ isGame: Bool) { changeGameMode { $0.focusChanged(isGame: isGame) } }
+
+    private func changeGameMode(_ change: (inout GameMode) -> Void) {
+        let old = gameMode
+        change(&gameMode)
+        guard gameMode != old else { return }
+        if gameMode.isActive, !old.isActive {
+            palette.close(.gameMode)
+            releaseAll()
+        }
+        if gameMode.isActive != old.isActive { say(gameMode.isActive ? "modo jogo ligado" : "modo jogo desligado") }
+        onGameModeChange?(gameMode)
+    }
+
+    /// PS segurado liga e desliga o modo jogo; um toque continua com a ação dele. Como modificador, PS já é feito para
+    /// ficar segurado, e só serve aqui para sair do modo.
+    private func trackGameHold(_ button: ButtonID, pressed: Bool) {
+        guard button == .ps else { return }
+        gameHold?.cancel()
+        gameHold = nil
+        guard pressed, onIdentify == nil, gameMode.isActive || !shortcuts.isModifier(.ps) else { return }
+        let item = DispatchWorkItem { [weak self] in self?.changeGameMode { $0.toggle() } }
+        gameHold = item
+        queue.asyncAfter(deadline: .now() + .milliseconds(GameMode.holdMs), execute: item)
+    }
+
     /// Solta tudo e para; usado na desconexão do controle ativo e no encerramento.
     func releaseAll() {
+        gameHold?.cancel()
+        gameHold = nil
         windowLayer = WindowLayer()
         shortcuts.releaseAll()
         clicks.releaseAll().forEach(pointer.post)
@@ -104,11 +136,11 @@ final class ControllerRouter {
                !debounce(button, pressed: pressed, from: key, time: time) { return }
             deliver(button, pressed: pressed, from: key, time: time)
         case .leftStick(let x, let y):
-            guard registry.isActive(key) else { return }
+            guard registry.isActive(key), !gameMode.isActive else { return }
             let stick = Normalization.stick(x: x, y: y, deadzone: settings.deadzone)
             apply(engine.setLeftStick(x: stick.x, y: stick.y, pressed: registry.pressed))
         case .rightStick(let x, let y):
-            guard registry.isActive(key) else { return }
+            guard registry.isActive(key), !gameMode.isActive else { return }
             let raw = Normalization.stick(x: x, y: y, deadzone: settings.deadzone)
             let stick = scrollAxis.filter(x: raw.x, y: raw.y)
             let out = engine.setRightStick(x: stick.x, y: stick.y)
@@ -123,6 +155,8 @@ final class ControllerRouter {
 
     private func deliver(_ button: ButtonID, pressed: Bool, from key: ObjectIdentifier, time: UInt64) {
         guard pressed ? registry.press(button, from: key) : registry.release(button, from: key) else { return }
+        trackGameHold(button, pressed: pressed)
+        if gameMode.isActive { return }
         if let onIdentify, !ShortcutConfig.pointerButtons.contains(button) {
             if pressed { onIdentify(button) }
             return

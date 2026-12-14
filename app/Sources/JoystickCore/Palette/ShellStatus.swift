@@ -18,6 +18,9 @@ public struct ShellStatus: Codable, Equatable, Sendable {
     public var items: [String] = []
     public var paletteOpen = false
     public var selection = 0
+    public var gameMode = false
+    /// Ligado ou desligado pelo botão, e não pela janela em foco.
+    public var gameModeManual = false
 
     public init() {}
 

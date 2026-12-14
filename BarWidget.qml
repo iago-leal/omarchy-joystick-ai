@@ -21,10 +21,11 @@ BarWidget {
     bar: root.bar
     text: {
       if (link.invalidConfig) return "󰀦"
+      if (link.gameMode) return "󰊖 󰏤"
       if (link.percent < 0 || !link.controller || root.vertical) return "󰊖"
       return (link.charging ? "󰊖󱐋 " : "󰊖 ") + Commons.I18n.formatNumber(link.percent) + "%"
     }
-    dimmed: !link.controller && !link.invalidConfig
+    dimmed: (!link.controller || link.gameMode) && !link.invalidConfig
     active: link.low || link.invalidConfig
     tooltipText: link.statusText
     onPressed: function(mouseButton) {

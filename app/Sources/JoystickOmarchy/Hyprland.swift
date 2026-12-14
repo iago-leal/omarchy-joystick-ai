@@ -64,6 +64,21 @@ enum Hyprland {
         }
     }
 
+    /// Janela em foco; `nil` se o Hyprland não respondeu. Bloqueia, e por isso não pode ir na fila `input`.
+    static func focusedWindow() -> FocusedWindow? {
+        let process = Process()
+        let output = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = ["hyprctl", "-j", "activewindow"]
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return nil }
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return try? JSONDecoder().decode(FocusedWindow.self, from: data)
+    }
+
     private static func eval(_ code: String) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")

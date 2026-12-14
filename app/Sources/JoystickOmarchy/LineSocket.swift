@@ -83,7 +83,16 @@ final class LineSocket {
         let fd = socket(AF_UNIX, Int32(SOCK_STREAM.rawValue) | Int32(SOCK_CLOEXEC.rawValue), 0)
         guard fd >= 0 else { return false }
         defer { close(fd) }
-        return withAddress(path(name: name)) { connect(fd, $0, $1) } == 0
+        return withAddress(path(name: name)) { Glibc.connect(fd, $0, $1) } == 0
+    }
+
+    /// Conexão a um soquete alheio, sem bloqueio nas leituras; `nil` se ninguém atende.
+    static func connect(path: String) -> Int32? {
+        let fd = socket(AF_UNIX, Int32(SOCK_STREAM.rawValue) | Int32(SOCK_CLOEXEC.rawValue), 0)
+        guard fd >= 0 else { return nil }
+        guard withAddress(path, { Glibc.connect(fd, $0, $1) }) == 0 else { close(fd); return nil }
+        _ = fcntl(fd, F_SETFL, O_NONBLOCK)
+        return fd
     }
 
     /// `nil` se o caminho não cabe no endereço.

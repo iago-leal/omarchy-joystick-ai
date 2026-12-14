@@ -17,7 +17,12 @@ Item {
   readonly property var rows: link.items.concat([link.editLabel])
   readonly property string footer: (link.low ? "󰀦 " : (link.charging ? "󱐋 " : "")) + link.batteryText
 
-  AppLink { id: link }
+  AppLink {
+    id: link
+    onGameModeToggled: function(message) {
+      Quickshell.execDetached(["omarchy-notification-send", "Joystick AI", message])
+    }
+  }
 
   component Label: Text {
     textFormat: Text.PlainText

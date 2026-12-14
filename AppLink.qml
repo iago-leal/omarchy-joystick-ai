@@ -18,6 +18,10 @@ Item {
   property var items: []
   property bool paletteOpen: false
   property int selection: 0
+  property bool gameMode: false
+  property bool gameModeManual: false
+  // Only a change made with the button is announced; a focused game speaks for itself.
+  signal gameModeToggled(string message)
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
@@ -30,7 +34,7 @@ Item {
   }
   readonly property string statusText: {
     if (!running) return strings.t("app.off")
-    if (!invalidConfig) return batteryText
+    if (!invalidConfig) return gameMode ? strings.t("game.on") : batteryText
     return invalidLine > 0 ? strings.t("config.invalidLine").arg(Commons.I18n.formatNumber(invalidLine)) : strings.t("config.invalid")
   }
 
@@ -49,6 +53,10 @@ Item {
     if (JSON.stringify(next) !== JSON.stringify(items)) items = next
     selection = Math.max(0, Math.min(items.length, Number(s.selection) || 0))
     paletteOpen = s.paletteOpen === true
+    var toggled = running && (s.gameMode === true) !== gameMode && s.gameModeManual === true
+    gameMode = s.gameMode === true
+    gameModeManual = s.gameModeManual === true
+    if (toggled) gameModeToggled(strings.t(gameMode ? "game.on" : "game.off"))
     running = true
   }
 
@@ -56,7 +64,7 @@ Item {
     id: socket
     path: Quickshell.env("XDG_RUNTIME_DIR") + "/joystick-ai-barra.sock"
     parser: SplitParser { onRead: function(line) { root.receive(line) } }
-    onConnectionStateChanged: if (!connected) { root.running = false; root.controller = false; root.paletteOpen = false }
+    onConnectionStateChanged: if (!connected) { root.running = false; root.controller = false; root.paletteOpen = false; root.gameMode = false }
   }
 
   // The app leaves this file while it runs. Watching for it keeps the plugin idle, with no connection
