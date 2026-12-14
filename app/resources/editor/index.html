@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- Editor de atalhos do Omarchy. A figura é a mesma página do app do macOS (Resources/ControllerFigure), num iframe. -->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; frame-src 'self'">
+  <title>Joystick AI</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+  <div id="offline" hidden>
+    <p>O Joystick AI está desligado.</p>
+    <button type="button" class="primary" id="start">Ligar</button>
+  </div>
+  <div id="app" hidden>
+    <header>
+      <nav id="tabs" class="segments" aria-label="Seção"></nav>
+      <div class="status">
+        <span id="charge"></span>
+        <button type="button" id="identify"></button>
+      </div>
+    </header>
+    <div id="notices" role="status"></div>
+    <main>
+      <div id="stage">
+        <nav id="layers" aria-label="Camada"></nav>
+        <div id="figure-box"><iframe id="figure" src="figure/index.html" title="Figura do controle" tabindex="-1"></iframe></div>
+      </div>
+      <section id="panel" aria-live="polite"></section>
+    </main>
+    <section id="palette" hidden></section>
+    <footer id="footer"></footer>
+  </div>
+  <script src="editor.js"></script>
+</body>
+</html>

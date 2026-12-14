@@ -1,0 +1,184 @@
+#!/usr/bin/python3
+"""Janela do editor de atalhos do joystick-AI no Omarchy.
+
+Mostra a página de `editor/` num WebKit e repassa as mensagens entre ela e o joystick-AI, pelo soquete local. Não tem
+regra de atalho nem acesso à rede: as páginas saem só da pasta instalada, pelo esquema `joystick-ai:`.
+"""
+import json
+import mimetypes
+import os
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+gi.require_version("WebKit2", "4.1")
+from gi.repository import Gdk, Gio, GLib, Gtk, WebKit2  # noqa: E402
+
+APP_ID = "joystick-ai-editor"
+PAGES = Path(os.environ.get("JOYSTICK_AI_EDITOR", Path.home() / ".local/share/joystick-ai/editor")).resolve()
+SOCKET = f"{GLib.get_user_runtime_dir()}/joystick-ai.sock"
+THEME = Path.home() / ".local/state/omarchy/current/theme/colors.toml"
+
+
+# Lado a lado com outras janelas, a figura ficaria ilegível. A regra vale até o Hyprland recarregar; por isso vai a cada
+# abertura, e o nome evita repeti-la.
+WINDOW_RULE = (f'hl.window_rule({{ name = "{APP_ID}", match = {{ class = "^{APP_ID}$" }}, float = true, center = true, '
+               'size = { "(monitor_w*0.96)", "(monitor_h*0.9)" } })')
+
+
+def hyprctl(code):
+    try:
+        subprocess.run(["hyprctl", "eval", code], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def theme():
+    """Cores do tema do Omarchy, com o Tokyo Night de reserva."""
+    colors = {"mode": "dark", "background": "#1a1b26", "lighter_background": "#24283b", "selection": "#292e42",
+              "muted": "#414868", "foreground": "#a9b1d6", "bright_foreground": "#c0caf5", "accent": "#7aa2f7",
+              "red": "#f7768e", "yellow": "#e0af68", "green": "#9ece6a", "blue": "#7aa2f7", "magenta": "#ad8ee6"}
+    try:
+        read = tomllib.loads(THEME.read_text())
+        colors.update({k: v for k, v in read.items() if k in colors and isinstance(v, str)})
+    except (OSError, tomllib.TOMLDecodeError):
+        pass
+    return colors
+
+
+def theme_css(colors):
+    names = {"background": "background", "surface": "lighter_background", "muted": "muted", "quiet": "foreground",
+             "foreground": "bright_foreground", "accent": "accent", "red": "red", "yellow": "yellow", "green": "green",
+             "blue": "blue", "magenta": "magenta"}
+    values = "".join(f"--{name}:{colors[key]};" for name, key in names.items())
+    mode = "light" if colors["mode"] == "light" else "dark"
+    return (f":root{{color-scheme:{mode};{values}"
+            "--raised:color-mix(in srgb, var(--surface) 80%, var(--foreground));}")
+
+
+class Editor(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="ai.joystick.Editor", flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.window = None
+        self.connection = None
+        self.reader = None
+        self.ready = False
+
+    def do_activate(self):
+        if self.window:
+            self.window.present()
+            hyprctl(f'hl.dispatch(hl.dsp.focus({{ window = "class:^{APP_ID}$" }}))')
+            return
+        self.colors = theme()
+        Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", self.colors["mode"] != "light")
+
+        context = WebKit2.WebContext.new_ephemeral()
+        context.register_uri_scheme("joystick-ai", self.serve)
+        content = WebKit2.UserContentManager()
+        for name in ("editor", "figure"):
+            content.register_script_message_handler(name)
+        content.connect("script-message-received::editor", self.from_page)
+        content.connect("script-message-received::figure", self.from_figure)
+        self.view = WebKit2.WebView(web_context=context, user_content_manager=content)
+        settings = self.view.get_settings()
+        settings.set_property("enable-write-console-messages-to-stdout", "JOYSTICK_AI_DEBUG" in os.environ)
+        background = Gdk.RGBA()
+        background.parse(self.colors["background"])
+        self.view.set_background_color(background)
+        self.view.connect("decide-policy", self.decide)
+        self.view.connect("web-process-terminated", lambda *_: self.quit())
+        self.view.load_uri("joystick-ai://editor/index.html")
+
+        hyprctl(WINDOW_RULE)
+        self.window = Gtk.ApplicationWindow(application=self, title="Joystick AI")
+        self.window.set_default_size(1240, 740)
+        self.window.add(self.view)
+        self.window.show_all()
+
+    # Páginas
+
+    def serve(self, request):
+        path = request.get_path().lstrip("/")
+        if path == "theme.css":
+            data, kind = theme_css(self.colors).encode(), "text/css"
+        else:
+            file = (PAGES / path).resolve()
+            if not file.is_relative_to(PAGES) or not file.is_file():
+                request.finish_error(GLib.Error.new_literal(Gio.io_error_quark(), "não encontrado", Gio.IOErrorEnum.NOT_FOUND))
+                return
+            data, kind = file.read_bytes(), mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+        request.finish(Gio.MemoryInputStream.new_from_bytes(GLib.Bytes.new(data)), len(data), kind)
+
+    def decide(self, _view, decision, kind):
+        if kind == WebKit2.PolicyDecisionType.RESPONSE:
+            return False
+        uri = decision.get_navigation_action().get_request().get_uri()
+        if not uri.startswith("joystick-ai://editor/"):
+            decision.ignore()
+            return True
+        return False
+
+    def call(self, name, argument=""):
+        self.view.evaluate_javascript(f"editor.{name}({argument})", -1, None, None, None, None)
+
+    def from_figure(self, _content, result):
+        button = json.loads(result.get_js_value().to_json(0)).get("button")
+        self.call("selectButton", json.dumps(button))
+
+    def from_page(self, _content, result):
+        text = result.get_js_value().to_string()
+        message = json.loads(text)
+        if message.get("ready"):
+            self.ready = True
+            self.connect_daemon()
+        elif message.get("start"):
+            subprocess.Popen(["systemctl", "--user", "start", "joystick-ai"],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif self.connection:
+            try:
+                self.connection.get_output_stream().write_all((text + "\n").encode(), None)
+            except GLib.Error:
+                self.lost()
+
+    # joystick-AI
+
+    def connect_daemon(self):
+        try:
+            self.connection = Gio.SocketClient().connect(Gio.UnixSocketAddress.new(SOCKET), None)
+        except GLib.Error:
+            self.lost()
+            return GLib.SOURCE_REMOVE
+        self.reader = Gio.DataInputStream.new(self.connection.get_input_stream())
+        self.read_next()
+        return GLib.SOURCE_REMOVE
+
+    def read_next(self):
+        self.reader.read_line_async(GLib.PRIORITY_DEFAULT, None, self.received)
+
+    def received(self, reader, result):
+        if reader is not self.reader:
+            return
+        try:
+            line, _ = reader.read_line_finish_utf8(result)
+        except GLib.Error:
+            line = None
+        if line is None:
+            self.lost()
+            return
+        self.call("receive", line)
+        self.read_next()
+
+    def lost(self):
+        self.connection = self.reader = None
+        self.call("offline")
+        GLib.timeout_add(1000, self.connect_daemon)
+
+
+if __name__ == "__main__":
+    GLib.set_prgname(APP_ID)
+    sys.exit(Editor().run(sys.argv))

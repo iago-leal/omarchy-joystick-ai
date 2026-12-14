@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "iagoleal.joystick-ai",
+  "name": "Joystick AI",
+  "version": "0.9.0",
+  "author": "iagoleal",
+  "description": "Game controller battery in the bar, and the command palette opened by the controller",
+  "kinds": ["bar-widget", "service"],
+  "entryPoints": { "barWidget": "BarWidget.qml", "service": "Palette.qml" },
+  "barWidget": { "displayName": "Joystick AI", "description": "Controller battery; click to edit the shortcuts", "category": "Status", "allowMultiple": false, "defaultSection": "right" }
+}

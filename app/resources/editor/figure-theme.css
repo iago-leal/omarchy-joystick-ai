@@ -1,0 +1,38 @@
+/* Ajustes da figura no Omarchy: cores do tema no lugar das do macOS. Carregada dentro do iframe, depois de figure.css. */
+body { color: var(--foreground); font-family: monospace; }
+.frame { fill: transparent; }
+/* Um pouco mais estreito que no Mac, para os balões não cobrirem o corpo. */
+.body { fill: color-mix(in srgb, var(--surface) 55%, var(--background)); stroke: var(--muted); transform: scaleX(0.93); transform-origin: 415px 0; }
+.body-detail { display: none; }
+.button .shape { fill: var(--raised); stroke-width: 4; }
+.button .label { fill: var(--foreground); }
+.button[data-button="touchpadClick"] .label { font-size: 20px; font-weight: 400; }
+.button .guide { stroke: var(--muted); stroke-width: 1.5; }
+
+/* Balões mais baixos que os 64 px do Mac; a borda em que a linha-guia encosta continua no lugar. */
+.balloon { height: 54px; margin-top: 5px; padding: 2px 6px; background: var(--surface); border: 1px solid var(--muted); border-radius: 8px; }
+.balloon .summary { font-size: 18px; line-height: 1.15; }
+.balloon[data-button="l2"], .balloon[data-button="create"], .balloon[data-button="options"], .balloon[data-button="r2"], .balloon[data-button="touchpadClick"] { margin-top: 10px; }
+.balloon[data-button="ps"], .balloon[data-button="share"] { margin-top: 0; }
+.balloon:hover:not(.is-selected):not(.is-problem) { background: var(--raised); border-color: var(--muted); }
+
+/* O que não se edita aqui recua. */
+.balloon.is-fixed, .balloon.is-modifier { background: transparent; color: var(--quiet); border-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.is-fixed .shape, .is-modifier .shape { fill: var(--raised); }
+
+.is-problem .shape { fill: var(--raised); stroke: var(--red); }
+.balloon.is-problem { background: color-mix(in srgb, var(--red) 15%, var(--background)); border-color: var(--red); }
+.is-selected .shape { stroke: var(--accent); }
+.is-selected .guide { stroke: var(--accent); stroke-width: 2.5; }
+.balloon.is-selected { background: color-mix(in srgb, var(--accent) 18%, var(--background)); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--foreground); }
+.balloon.is-selected .summary { font-weight: 700; }
+
+/* Fundo do tema sob △ ○ ✕ □, para as cores contrastarem também nos temas claros. */
+[data-button="triangle"] .shape, [data-button="circle"] .shape, [data-button="cross"] .shape, [data-button="square"] .shape { fill: var(--background); }
+.button .label.symbol-triangle { fill: var(--green); }
+.button .label.symbol-circle { fill: var(--red); }
+.button .label.symbol-cross { fill: var(--blue); }
+.button .label.symbol-square { fill: var(--magenta); }
+/* «− Create» e «+ Options» são mais largos que os rótulos do Mac; ficam entre a linha-guia e o touchpad, longe de L1 e R1. */
+.button[data-button="create"] .label { font-size: 14px; transform: translateX(42px); }
+.button[data-button="options"] .label { font-size: 14px; transform: translateX(-42px); }

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Joystick AI
+Comment=Edit the controller shortcuts
+Comment[pt]=Editar os atalhos do controle
+Exec=@EDITOR@
+Icon=input-gaming
+Categories=Settings;
+Keywords=controller;gamepad;joystick;shortcuts;buttons;controle;atalhos;
+StartupWMClass=joystick-ai-editor

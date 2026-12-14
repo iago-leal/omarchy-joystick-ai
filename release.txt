@@ -1,0 +1,2 @@
+# App release installed by setup.sh: tag, then the SHA-256 of each binary. Written by hand from the release's
+# SHA256SUMS; setup.sh refuses anything else.

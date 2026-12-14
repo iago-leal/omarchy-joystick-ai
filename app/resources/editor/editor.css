@@ -1,0 +1,152 @@
+/* Pensado para o ponteiro do controle, a distância: texto grande e alvos de ao menos 44 px. As cores vêm do tema do
+   Omarchy (theme.css) e a letra é a monoespaçada do sistema. O destaque marca só a seleção e a ação principal. */
+:root {
+  --line: color-mix(in srgb, var(--muted) 70%, var(--background));
+  --panel: color-mix(in srgb, var(--surface) 45%, var(--background));
+  --tint: color-mix(in srgb, var(--accent) 18%, var(--background));
+  --round: 8px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--background); color: var(--foreground); font: 16px/1.4 monospace;
+  -webkit-user-select: none; cursor: default; caret-color: var(--accent);
+}
+::selection { background: var(--accent); color: var(--background); }
+p, h1, h2 { margin: 0; }
+h1 { font-size: 22px; line-height: 1.25; text-wrap: balance; }
+h2 { font-size: 16px; }
+.quiet { color: var(--quiet); }
+.problem { color: var(--red); font-weight: 700; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+#app { height: 100%; display: flex; flex-direction: column; gap: 14px; padding: 16px 20px; }
+#offline { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font-size: 20px; }
+
+/* Botões */
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 44px; min-width: 44px; padding: 0 16px; font: inherit; color: inherit;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--round);
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+button:hover:not(:disabled) { background: var(--raised); }
+button:active:not(:disabled) { background: var(--muted); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: 0.45; }
+button.plain { background: transparent; border-color: transparent; }
+button.plain:hover:not(:disabled) { background: var(--raised); }
+button.primary:not(:disabled), button.primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--background); font-weight: 700; }
+button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, var(--foreground)); }
+button.selected, button.selected:hover:not(:disabled) { background: var(--tint); border-color: var(--accent); font-weight: 700; }
+
+/* Uma escolha entre poucas: abas e camadas. */
+.segments { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--round) + 4px); }
+.segments button { background: transparent; border-color: transparent; }
+.segments button:hover:not(:disabled) { background: var(--surface); }
+.segments button.selected, .segments button.selected:hover:not(:disabled) { background: var(--raised); border-color: transparent; }
+
+/* Liga e desliga: a linha inteira é o alvo. */
+.switch { width: 100%; justify-content: space-between; padding: 0 4px; text-align: left; background: transparent; border-color: transparent; }
+.switch:hover:not(:disabled) { background: transparent; }
+.switch .track { flex: none; width: 44px; height: 24px; padding: 3px; border-radius: 12px; background: var(--muted); transition: background-color 150ms ease-out; }
+.switch .track::before { content: ""; display: block; width: 18px; height: 18px; border-radius: 9px; background: var(--foreground); transition: transform 150ms ease-out; }
+.switch:hover .track { outline: 1px solid var(--quiet); }
+.switch[aria-checked="true"] .track { background: var(--accent); }
+.switch[aria-checked="true"] .track::before { background: var(--background); transform: translateX(20px); }
+
+/* Topo, avisos e rodapé */
+header, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.status { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+#charge { color: var(--quiet); font-variant-numeric: tabular-nums; }
+#charge.low { color: var(--red); font-weight: 700; }
+#notices { display: flex; flex-direction: column; gap: 8px; }
+#notices:empty { display: none; }
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border: 1px solid var(--yellow); border-radius: var(--round); background: color-mix(in srgb, var(--yellow) 10%, var(--background)); }
+.notice.error { border-color: var(--red); background: color-mix(in srgb, var(--red) 10%, var(--background)); }
+.notice span { flex: 1 1 300px; }
+footer > .plain { margin-left: -16px; }
+footer .end { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+footer .end > span { margin-right: 6px; }
+
+/* Atalhos */
+main { flex: 1; min-height: 0; display: flex; gap: 24px; }
+#stage { flex: none; display: flex; flex-direction: column; gap: 10px; }
+#layers { display: flex; align-items: center; gap: 12px; }
+#figure-box { overflow: hidden; }
+#figure { width: 830px; height: 620px; border: 0; transform-origin: 0 0; background: transparent; }
+#panel {
+  flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 20px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--round) + 4px);
+}
+#panel > * { flex: none; }
+#panel h2 { margin-top: 10px; }
+.kinds { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.kinds button { grid-column: span 2; padding: 4px 8px; line-height: 1.2; }
+.kinds button:nth-last-child(2):nth-child(3n + 1), .kinds button:nth-last-child(2):nth-child(3n + 1) + button { grid-column: span 3; }
+.systems { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.systems button { padding: 4px 10px; line-height: 1.2; }
+.after { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+/* O atalho, em teclas */
+.chord { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 76px; padding: 12px 12px 12px 16px; background: var(--background); border: 1px solid var(--line); border-radius: var(--round); }
+.chord.recording { border-color: var(--accent); }
+.chord .caps { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cap { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0 12px; font-size: 20px; font-weight: 700; background: var(--surface); border: 1px solid var(--muted); box-shadow: inset 0 -3px 0 var(--muted); padding-bottom: 3px; border-radius: 6px; }
+.keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.keys.wide { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); }
+.keys.four { grid-template-columns: repeat(4, 1fr); }
+.keys button { padding: 0 6px; }
+.groups { display: flex; flex-wrap: wrap; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.groups button { padding: 0 4px; font-size: 15px; background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--quiet); }
+.groups button.on { border-bottom-color: var(--accent); color: var(--foreground); font-weight: 700; }
+
+input[type="text"] {
+  width: 100%; min-height: 44px; padding: 0 12px; font: inherit; color: var(--foreground);
+  background: var(--background); border: 1px solid var(--muted); border-radius: var(--round); -webkit-user-select: text;
+}
+input::placeholder { color: var(--quiet); opacity: 0.75; }
+
+/* Paleta: uma tabela; os campos só ganham moldura ao passar o ponteiro ou ao digitar. */
+#palette { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.palette-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.palette-top .row { margin-left: auto; }
+.items { flex: 0 1 auto; min-height: 0; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--round) + 4px); }
+.item { display: grid; grid-template-columns: 32px 2.5ch minmax(0, 2fr) minmax(0, 5fr) 60px auto; align-items: center; gap: 0 10px; padding: 5px 10px; border-bottom: 1px solid var(--line); }
+.item.head { position: sticky; top: 0; z-index: 1; min-height: 40px; background: var(--surface); color: var(--quiet); }
+.item.head .label, .item.head .text { padding-left: 13px; }
+.item.head .enter { text-align: center; }
+.item.head .moves { width: 136px; }
+.item:not(.head):hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.item input { background: transparent; border-color: transparent; }
+.item:hover input { border-color: var(--line); }
+/* O cabeçalho da tabela já diz o que é cada campo. */
+body:not(.narrow) .item input::placeholder { color: transparent; }
+.item input:focus { background: var(--background); border-color: var(--accent); }
+.item .grip { display: flex; align-items: center; justify-content: center; height: 44px; color: var(--quiet); cursor: grab; }
+.item .number { text-align: right; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.item .switch { justify-content: center; padding: 0; }
+.item .moves { display: flex; gap: 2px; }
+.item .moves button { padding: 0; color: var(--quiet); }
+.item .moves button:hover:not(:disabled) { color: var(--foreground); }
+.item .problem { grid-column: 3 / -1; padding: 2px 13px 6px; }
+.item.bad { background: color-mix(in srgb, var(--red) 12%, transparent); }
+.item.over { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* Janela lado a lado com outra: a figura fica em cima e tudo rola junto. */
+body.narrow { overflow-y: auto; }
+body.narrow #app { height: auto; min-height: 100%; }
+body.narrow main { flex-direction: column; }
+body.narrow #panel, body.narrow .items { overflow: visible; }
+body.narrow #layers { flex-wrap: wrap; }
+body.narrow .item.head { display: none; }
+body.narrow .item { grid-template-columns: 32px 2.5ch minmax(0, 1fr) auto auto; gap: 6px 10px; padding: 8px 10px; }
+body.narrow .item .switch::before { content: "Enter"; color: var(--quiet); }
+body.narrow .item .label { grid-column: 3; }
+body.narrow .item .text { grid-column: 3 / -1; grid-row: 2; }
+body.narrow .item input { border-color: var(--line); }
+body.narrow footer { position: sticky; bottom: 0; padding: 10px 0; background: var(--background); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

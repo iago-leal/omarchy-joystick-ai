@@ -1,0 +1,11 @@
+{
+  "app.off": "Joystick AI is off",
+  "controller.none": "No controller",
+  "controller.unknown": "Controller connected, battery unknown",
+  "battery": "Controller battery: %1%",
+  "battery.charging": "Controller battery: %1%, charging",
+  "battery.low": "Controller battery low: %1%",
+  "config.invalid": "The shortcuts file has an error",
+  "config.invalidLine": "The shortcuts file has an error on line %1",
+  "palette.edit": "Edit shortcuts"
+}

@@ -1,0 +1,11 @@
+{
+  "app.off": "O Joystick AI está desligado",
+  "controller.none": "Nenhum controle conectado",
+  "controller.unknown": "Controle conectado, bateria desconhecida",
+  "battery": "Bateria do controle: %1%",
+  "battery.charging": "Bateria do controle: %1%, carregando",
+  "battery.low": "Bateria do controle baixa: %1%",
+  "config.invalid": "O arquivo de atalhos tem um erro",
+  "config.invalidLine": "O arquivo de atalhos tem um erro na linha %1",
+  "palette.edit": "Editar atalhos"
+}
