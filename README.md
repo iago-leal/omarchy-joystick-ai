@@ -10,7 +10,7 @@ Run your [Omarchy](https://omarchy.org) desktop, and the coding agents on it, fr
   close the window".
 - **Shortcuts editor** with a drawing of the controller, and the **battery** in the bar.
 
-> **Status: work in progress, not published yet.** The bar follows your language (English and Portuguese); the editor
+> **Status: early release, not in the plugin marketplace yet.** The bar follows your language (English and Portuguese); the editor
 > and the MCP server are still in Portuguese only.
 
 ## Controllers
