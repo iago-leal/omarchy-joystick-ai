@@ -1,5 +1,5 @@
 # App release installed by setup.sh: tag, then the SHA-256 of each binary. Written by hand from the release's
 # SHA256SUMS; setup.sh refuses anything else.
-tag app-v0.9.0
-27111cff617d55990c07ce723a14abf2146e9ab5df4fa96ec79eecdbd31864bf  joystick-ai-aarch64
-d93faf5bcff45115314f09bcd915a50893690965c9954da971a5251d07e21674  joystick-ai-x86_64
+tag app-v0.10.0
+5a7e6e4144ab3d636f150f42016051ae31f5ff0851fd13772598828c9bca8331  joystick-ai-aarch64
+c39d74d1a76541baea3b6850b847f25f9fe3eca9925a5620695523dda7bbcec5  joystick-ai-x86_64
