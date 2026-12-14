@@ -56,11 +56,11 @@ public enum ControllerModel: String, CaseIterable, Codable, Sendable {
 
     /// Botões físicos do modelo, na ordem de `ButtonID`: o DualSense e o DualShock 4 não têm Share (o Share do
     /// DualShock 4 ocupa a posição do Create e chega como `create`, `012-controle-dualshock-4` D-02); o Ipega não tem
-    /// touchpad (D-10).
+    /// touchpad (D-10). L4 e R4 ficam fora: só o GameSir os tem, e ele se apresenta como um DualShock 4.
     public var buttons: [ButtonID] {
         switch self {
-        case .dualSense, .dualShock4: ButtonID.allCases.filter { $0 != .share }
-        case .ipega: ButtonID.allCases.filter { $0 != .touchpadClick }
+        case .dualSense, .dualShock4: ButtonID.allCases.filter { $0 != .share && !$0.isPaddle }
+        case .ipega: ButtonID.allCases.filter { $0 != .touchpadClick && !$0.isPaddle }
         }
     }
 

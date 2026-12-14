@@ -14,7 +14,7 @@ public struct FigureState: Codable, Equatable, Sendable {
     public var layer: String
     /// `ControllerModel.rawValue` do controle ativo; `"dualSense"` sem controle (`007-controle-ipega` D-08).
     public var controller: String
-    /// Sempre 19 itens, na ordem de `ButtonID.allCases`, com `share` por último.
+    /// Sempre 21 itens, na ordem de `ButtonID.allCases`.
     public var buttons: [FigureButton]
 
     public init(layer: String, controller: String = ControllerModel.dualSense.rawValue, buttons: [FigureButton]) {

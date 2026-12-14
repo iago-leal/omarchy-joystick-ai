@@ -78,8 +78,8 @@ import Testing
         #expect(script.contains("messageHandlers.figure.postMessage"))
     }
 
-    /// `007-controle-ipega` D-08, D-11: os 19 identificadores têm grupo e balão; o script conhece o Share e o controle.
-    @Test func dezenoveBotoesEControleAtivo() throws {
+    /// `007-controle-ipega` D-08, D-11: todos os identificadores têm grupo e balão; o script conhece o Share e o controle.
+    @Test func botoesEControleAtivo() throws {
         let html = try Self.contents("index.html")
         for button in ButtonID.allCases {
             #expect(html.contains(#"<g class="button" data-button="\#(button.rawValue)">"#), "grupo \(button)")

@@ -74,6 +74,8 @@ public struct EditorPage: Codable, Equatable, Sendable {
         public var system: [Option]?
         public var text: Text?
         public var note: String?
+        /// Botão que o controle solta sozinho: não repete nem pode ser modificador.
+        public var momentary = false
     }
 
     public struct PaletteRow: Codable, Equatable, Sendable {
@@ -353,7 +355,7 @@ public final class OmarchyEditor {
         case .text?: .text
         case .openPalette?: .openPalette
         case .some(.none): .none
-        case nil: layer == nil ? .none : .inherit
+        case nil: layer == nil && !button.isPaddle ? .none : .inherit
         }
     }
 
@@ -413,8 +415,12 @@ public final class OmarchyEditor {
         }
 
         let selected = kind(own)
-        panel.kinds = Kind.allCases.filter { $0 != .inherit || layer != nil }
-            .map { .init(id: $0.rawValue, name: $0.title, selected: $0 == selected) }
+        panel.momentary = button.isPaddle
+        let recording = layer == nil ? button.recordedButton.map { "L1 + \($0.displayName)" } : nil
+        panel.kinds = Kind.allCases.filter { $0 != .inherit || layer != nil || recording != nil }.map { kind in
+            .init(id: kind.rawValue, name: kind == .inherit ? recording.map { "Igual a \($0)" } ?? kind.title : kind.title,
+                  selected: kind == selected)
+        }
         switch own {
         case .chord(let chord, let repeats)?:
             panel.chord = .init(
@@ -434,8 +440,10 @@ public final class OmarchyEditor {
             panel.text = .init(text: text, pressEnter: pressEnter)
         case .openPalette?, .some(.none): break
         case nil:
-            if layer != nil {
-                let action = config.resolvedAction(for: button, in: layer).action
+            let action = config.resolvedAction(for: button, in: layer).action
+            if let recorded = button.recordedButton, config.followsRecording(button, in: layer) {
+                panel.inherited = "Faz o mesmo que L1 + \(recorded.displayName): \(ActionSummary.text(for: action, naming: naming))."
+            } else if layer != nil {
                 panel.inherited = "Faz o mesmo que na base: \(ActionSummary.text(for: action, naming: naming))."
             }
         }
@@ -509,6 +517,7 @@ public final class OmarchyEditor {
         case .pointerButtonNotAllowed: "R1, R2 e o touchpad têm função fixa"
         case .layerWithoutModifier: "camada de um botão que não é modificador"
         case .modifierHasAction: "botão modificador não pode ter ação própria"
+        case .paddleAsModifier: "L4 e R4 não podem ser modificadores"
         case .unknownKey: "tecla desconhecida"
         case .unknownModifier: "tecla modificadora desconhecida"
         case .unknownSystemShortcut: "ação desconhecida"

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "iagoleal.joystick-ai",
   "name": "Joystick AI",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "author": "iagoleal",
   "description": "Game controller battery in the bar, and the command palette opened by the controller",
   "kinds": ["bar-widget", "service"],

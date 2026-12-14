@@ -8,6 +8,8 @@ Run your [Omarchy](https://omarchy.org) desktop, and the coding agents on it, fr
   window: a terminal running Claude Code, for example.
 - **Shortcuts you change by asking.** A local MCP server lets Claude Code read and change the buttons: "make L2 + circle
   close the window".
+- **GameSir G8+ rear buttons.** L4 and R4 take their own shortcuts, although the controller reports them as L1 + □ and
+  L1 + △. They act when the recorded press ends, about a third to half a second after you press them.
 - **Game mode.** The controller is left to the game while one has the focus.
 - **Shortcuts editor** with a drawing of the controller, and the **battery** in the bar.
 

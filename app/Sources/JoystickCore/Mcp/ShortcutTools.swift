@@ -109,7 +109,7 @@ public final class ShortcutTools {
             if let layer, !draft.document.shortcuts.isModifier(layer) {
                 throw ToolError("\(naming.label(of: layer)) não é modificador, então não tem camada. Camadas: \(layerIDs(draft.document.shortcuts)).")
             }
-            let action = try self.action(change, layer: layer)
+            let action = try self.action(change, button: button, layer: layer)
             let before = ActionSummary.text(for: button, layer: layer, in: draft.document.shortcuts, naming: naming)
             try draft.setAction(action, for: button, in: layer)
             let after = ActionSummary.text(for: button, layer: layer, in: draft.document.shortcuts, naming: naming)
@@ -117,7 +117,7 @@ public final class ShortcutTools {
         }
     }
 
-    private func action(_ change: JSONValue, layer: ButtonID?) throws -> TriggerAction? {
+    private func action(_ change: JSONValue, button: ButtonID, layer: ButtonID?) throws -> TriggerAction? {
         switch try string(change["tipo"], "tipo") {
         case "teclas":
             let text = try string(change["teclas"], "teclas")
@@ -136,7 +136,7 @@ public final class ShortcutTools {
         case "paleta": return .openPalette
         case "nenhuma": return TriggerAction.none
         case "herdar":
-            guard layer != nil else { throw ToolError("«herdar» só vale numa camada de modificador; na base, use «nenhuma».") }
+            guard layer != nil || button.isPaddle else { throw ToolError("«herdar» só vale numa camada de modificador; na base, use «nenhuma».") }
             return nil
         case let other: throw ToolError("Tipo desconhecido: «\(other)».")
         }
@@ -156,6 +156,7 @@ public final class ShortcutTools {
             guard let key = ChordText.modifier(name) else { throw ToolError("Tecla modificadora desconhecida: «\(name)».") }
             return key
         }
+        guard !button.isPaddle else { throw EditorOperationError.paddle }
         // O editor pede para remover à mão a ação do botão; aqui quem pediu o modificador já quer isso.
         for layer in draft.layers where draft.document.shortcuts.layers[layer]?[button] != nil {
             try draft.setAction(nil, for: button, in: layer)

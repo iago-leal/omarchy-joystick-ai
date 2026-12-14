@@ -26,6 +26,8 @@ extension ButtonID {
         case .dpadLeft: "←"
         case .dpadRight: "→"
         case .share: "Share"
+        case .l4: "L4"
+        case .r4: "R4"
         }
     }
 }

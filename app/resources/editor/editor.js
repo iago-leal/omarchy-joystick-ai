@@ -126,7 +126,7 @@
     return parts;
   }
 
-  function chordSection(chord) {
+  function chordSection(chord, momentary) {
     var names = chord.groups.map(function (group) { return group.name; });
     if (names.indexOf(groupShown) < 0) {
       var own = chord.groups.find(function (group) { return group.keys.some(function (key) { return key.selected; }); });
@@ -147,7 +147,7 @@
           { className: name === groupShown ? 'on' : '', pressed: name === groupShown });
       })),
       choices(shown.keys, 'pickKey', 'key-', shown.keys.some(function (key) { return key.name.length > 3; }) ? 'keys wide' : 'keys'),
-      toggle('Repetir enquanto segurado', chord.repeats, function () { send('setRepeat', { on: !chord.repeats }); })
+      momentary ? null : toggle('Repetir enquanto segurado', chord.repeats, function () { send('setRepeat', { on: !chord.repeats }); })
     ];
   }
 
@@ -164,14 +164,14 @@
     } else {
       if (panel.kinds.length) { parts.push(choices(panel.kinds, 'setKind', 'kind-', 'kinds')); }
       if (panel.inherited) { parts.push(node('p', { text: panel.inherited })); }
-      if (panel.chord) { parts = parts.concat(chordSection(panel.chord)); }
+      if (panel.chord) { parts = parts.concat(chordSection(panel.chord, panel.momentary)); }
       if (panel.system) { parts.push(choices(panel.system, 'setSystem', 'system-', 'systems')); }
       if (panel.text) { parts = parts.concat(textSection(panel.text)); }
       if (panel.hasForbiddenAction) {
         parts.push(button('Remover a ação deste botão na camada', function () { send('removeAction'); }, { className: 'primary' }));
       }
       if (panel.note) { parts.push(node('p', { className: 'quiet', text: panel.note })); }
-      parts.push(node('div', { className: parts.length > 1 ? 'after' : '' }, modifierSection(panel)));
+      if (!panel.momentary) { parts.push(node('div', { className: parts.length > 1 ? 'after' : '' }, modifierSection(panel))); }
     }
     replace($('panel'), parts);
   }

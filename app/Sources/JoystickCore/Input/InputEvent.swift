@@ -1,15 +1,30 @@
 import Foundation
 
-/// Os 19 identificadores de botão (RF-05, `data-delta.md` §1.1): os 18 do DualSense e `share`, só do Ipega
-/// (`007-controle-ipega` D-02). `share` fica no fim para não mudar a ordem das camadas e das solturas sintéticas.
+/// Os 21 identificadores de botão (RF-05, `data-delta.md` §1.1): os 18 do DualSense, `share`, só do Ipega
+/// (`007-controle-ipega` D-02), e `l4` e `r4`, os traseiros do GameSir, reconhecidos pelo `PaddleFilter`. Os novos
+/// ficam no fim para não mudar a ordem das camadas e das solturas sintéticas.
 public enum ButtonID: String, CaseIterable, Codable, Sendable, Comparable {
     case cross, circle, square, triangle
     case l1, r1, l2, r2, l3, r3
     case options, create, ps, touchpadClick
     case dpadUp, dpadDown, dpadLeft, dpadRight
     case share
+    case l4, r4
 
     private var order: Int { Self.allCases.firstIndex(of: self)! }
+
+    /// Botão da camada L1 que o GameSir grava neste traseiro; `nil` nos outros. O traseiro sem ação própria faz o mesmo
+    /// que ele, como antes de ter identificador.
+    public var recordedButton: ButtonID? {
+        switch self {
+        case .l4: .square
+        case .r4: .triangle
+        default: nil
+        }
+    }
+
+    /// L4 e R4 chegam prontos, como um toque único: não podem ficar segurados.
+    public var isPaddle: Bool { recordedButton != nil }
 
     public static func < (lhs: ButtonID, rhs: ButtonID) -> Bool { lhs.order < rhs.order }
 }

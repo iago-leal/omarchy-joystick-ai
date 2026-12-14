@@ -17,6 +17,9 @@ public enum ActionSummary {
         }
         let resolution = config.resolvedAction(for: button, in: layer)
         let summary = text(for: resolution.action, naming: naming)
+        if let recorded = button.recordedButton, config.followsRecording(button, in: layer) {
+            return "\(summary) (como L1 + \(recorded.displayName))"
+        }
         return resolution.inherited ? "\(summary) (herdado)" : summary
     }
 

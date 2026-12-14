@@ -77,7 +77,7 @@ import Testing
     @Test(arguments: [ButtonID?.none, .l1, .l2, .options])
     func camadaEquivalenteAoPrototipo(layer: ButtonID?) {
         let expected = Self.table[layer]!
-        for button in ButtonID.allCases where button != layer {
+        for button in ButtonID.allCases where button != layer && !button.isPaddle {
             var mapper = makeMapper()
             if let layer {
                 #expect(normalized(mapper.press(layer)) == Self.modifierOutputs[layer]!.press)
@@ -119,7 +119,7 @@ import Testing
             .options, .create, .ps, .touchpadClick, .dpadUp, .dpadDown, .dpadLeft, .dpadRight,
         ]
         #expect(Array(ButtonID.allCases.prefix(18)) == previous)
-        #expect(ButtonID.allCases.count == 19)
-        #expect(ButtonID.allCases.last == .share)
+        #expect(ButtonID.allCases.count == 21)
+        #expect(Array(ButtonID.allCases.suffix(3)) == [.share, .l4, .r4])
     }
 }

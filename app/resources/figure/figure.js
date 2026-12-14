@@ -38,7 +38,10 @@
     cross: { x: 632, y: 441, side: 'left' },
     r3: { x: 632, y: 524, side: 'left' },
     ps: { x: 320, y: 552, side: 'top' },
-    share: { x: 208, y: 552, side: 'top', width: 104 }
+    share: { x: 208, y: 552, side: 'top', width: 104 },
+    /* Traseiros do GameSir: L4 no lugar do Share, que nunca aparece junto com ele, e R4 do outro lado do PS. */
+    l4: { x: 208, y: 552, side: 'top', width: 104 },
+    r4: { x: 518, y: 552, side: 'top', width: 104 }
   };
 
   /* `data-controller` da raiz: os valores que a página conhece, `ControllerModel.rawValue` do app (`007-controle-ipega`

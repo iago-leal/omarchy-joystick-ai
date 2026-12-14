@@ -18,6 +18,9 @@ public enum ShortcutConfigValidation {
         for button in config.modifiers.keys.sorted() where ShortcutConfig.pointerButtons.contains(button) {
             issues.append(ShortcutIssue(path: "shortcuts.modifiers.\(button.rawValue)", rule: .pointerButtonNotAllowed))
         }
+        for button in config.modifiers.keys.sorted() where button.isPaddle {
+            issues.append(ShortcutIssue(path: "shortcuts.modifiers.\(button.rawValue)", rule: .paddleAsModifier))
+        }
         for layer in sortedLayers(config.layers.keys) {
             let layerPath = path(layer: layer)
             if let layer, !config.isModifier(layer) {

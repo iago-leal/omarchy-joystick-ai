@@ -69,6 +69,8 @@ public final class McpServer {
 
         Botões: cross ✕, circle ○, square □, triangle △, dpadUp/Down/Left/Right as setas, l1, l2, l3 e r3 (apertar os \
         analógicos), create o − do GameSir, options o +, ps o botão central. r1, r2 e touchpadClick têm função fixa de mouse. \
+        l4 e r4 são os botões traseiros do GameSir G8+: agem como um toque único, não podem ser modificadores e, sem ação \
+        própria, fazem o mesmo que L1 + □ e L1 + △. \
         Um botão modificador (por padrão l1, l2 e create) não tem ação: segurado, ele ativa a camada com o nome dele. \
         «L2 com seta para baixo» é camada l2, botão dpadDown.
         """
@@ -80,9 +82,9 @@ public final class McpServer {
              "Define o que um ou mais botões fazem. Grava tudo ou nada.",
              properties: ["mudancas": array(object([
                 "botao": choice(assignable, "Botão do controle."),
-                "camada": choice(["base"] + assignable, "base, ou o modificador que fica segurado. Padrão: base."),
+                "camada": choice(["base"] + holdable, "base, ou o modificador que fica segurado. Padrão: base."),
                 "tipo": choice(["teclas", "acao", "texto", "paleta", "nenhuma", "herdar"],
-                               "teclas: aperta um atalho de teclado; acao: ação do Omarchy; texto: digita um texto; paleta: abre a paleta; nenhuma: não faz nada; herdar: volta a fazer o mesmo que na base."),
+                               "teclas: aperta um atalho de teclado; acao: ação do Omarchy; texto: digita um texto; paleta: abre a paleta; nenhuma: não faz nada; herdar: volta a fazer o mesmo que na base (l4 e r4, na base: o mesmo que L1 + □ e L1 + △)."),
                 "teclas": text("Com tipo teclas. Modificadores Super, Ctrl, Alt e Shift mais uma tecla: Ctrl+C, Super+Shift+Tab, F5, ↑. Teclas: " + keyNames + "."),
                 "repetir": flag("Com tipo teclas: repete enquanto o botão estiver segurado. Padrão: não."),
                 "acao": choice(ShortcutTools.actions.map(KeyNaming.omarchy.name(of:)), "Com tipo acao."),
@@ -92,7 +94,7 @@ public final class McpServer {
         tool("definir_modificador", "Definir modificador do controle",
              "Torna um botão modificador, o que apaga a ação dele e cria a camada com o nome dele, ou desfaz isso, o que apaga a camada inteira.",
              properties: [
-                "botao": choice(assignable, "Botão do controle."),
+                "botao": choice(holdable, "Botão do controle."),
                 "ativo": flag("Verdadeiro para ser modificador; falso para deixar de ser."),
                 "segura": array(choice(["Super", "Ctrl", "Alt", "Shift"], "Tecla."),
                                 "Teclas que ficam seguradas junto com o botão. Padrão: nenhuma."),
@@ -115,6 +117,8 @@ public final class McpServer {
 
     private static let assignable = ButtonID.allCases
         .filter { !ShortcutConfig.pointerButtons.contains($0) && $0 != .share }.map(\.rawValue)
+    /// Botões que podem ficar segurados, como pede um modificador.
+    private static let holdable = assignable.filter { ButtonID(rawValue: $0)?.isPaddle == false }
     private static let keyNames = "letras, números, F1 a F12, " + [KeyGroup.punctuation, .editing, .navigation]
         .flatMap(KeyCatalog.choices(in:)).map(KeyNaming.omarchy.display).joined(separator: " ")
 

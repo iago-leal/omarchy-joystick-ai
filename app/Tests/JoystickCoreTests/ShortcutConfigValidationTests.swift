@@ -104,7 +104,7 @@ import Testing
         Self.expectIssue(#"{"shortcuts": []}"#, "shortcuts", .wrongType)
         Self.expectIssue(#"{"shortcuts": {"version": 1, "modifiers": []}}"#, "shortcuts.modifiers", .wrongType)
         Self.expectIssue(#"{"shortcuts": {"version": 1, "layers": 3}}"#, "shortcuts.layers", .wrongType)
-        Self.expectIssue(Self.shortcuts(modifiers: #""l4": []"#), "shortcuts.modifiers.l4", .wrongType)
+        Self.expectIssue(Self.shortcuts(modifiers: #""l9": []"#), "shortcuts.modifiers.l9", .wrongType)
         Self.expectIssue(Self.shortcuts(modifiers: #""l3": "control""#), "shortcuts.modifiers.l3", .wrongType)
         Self.expectIssue(Self.shortcuts(layers: #""top": {}"#), "shortcuts.layers.top", .wrongType)
         Self.expectIssue(Self.shortcuts(base: #""x": {"type": "none"}"#), "shortcuts.layers.base.x", .wrongType)

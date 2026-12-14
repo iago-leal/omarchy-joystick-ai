@@ -55,13 +55,22 @@ public struct ShortcutConfig: Equatable, Sendable {
         }
     }
 
+    /// Botão traseiro sem ação própria na camada nem na base: faz o mesmo que a combinação que o GameSir grava nele.
+    public func followsRecording(_ button: ButtonID, in layer: ButtonID?) -> Bool {
+        button.isPaddle && layers[nil]?[button] == nil && layer.flatMap { layers[$0]?[button] } == nil
+    }
+
     /// Ação de `button` em `layer` (`nil` é a base): própria, herdada da base ou "nenhuma".
     /// Não trata modificadores nem botões de apontamento; quem executa decide antes (`data-delta.md` §4).
     public func resolvedAction(for button: ButtonID, in layer: ButtonID?) -> Resolution {
         if let layer, let own = layers[layer]?[button] {
             return Resolution(action: own, inherited: false)
         }
-        return Resolution(action: layers[nil]?[button] ?? .none, inherited: layer != nil)
+        if let base = layers[nil]?[button] { return Resolution(action: base, inherited: layer != nil) }
+        if followsRecording(button, in: layer), let recorded = button.recordedButton {
+            return Resolution(action: resolvedAction(for: recorded, in: .l1).action, inherited: true)
+        }
+        return Resolution(action: .none, inherited: layer != nil)
     }
 }
 
@@ -83,7 +92,7 @@ public struct ShortcutsDocument: Equatable, Sendable {
 /// Problema de uma leitura ou de um rascunho: caminho e regra, nunca o valor recusado (RN-14).
 public struct ShortcutIssue: Equatable, Sendable {
     public enum Rule: String, Sendable {
-        case unsupportedVersion, pointerButtonNotAllowed, layerWithoutModifier, modifierHasAction
+        case unsupportedVersion, pointerButtonNotAllowed, layerWithoutModifier, modifierHasAction, paddleAsModifier
         case unknownKey, unknownModifier, unknownSystemShortcut, unknownActionType
         case textEmpty, textTooLong, multiline, labelTooLong, paletteEmpty, paletteTooLong, wrongType
         /// Só na leitura do arquivo: JSON malformado e arquivo ilegível ou grande demais.

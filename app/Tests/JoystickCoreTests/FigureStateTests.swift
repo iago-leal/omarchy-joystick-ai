@@ -15,9 +15,9 @@ import Testing
 
     @Test func ordemEContagem() {
         let state = Self.state()
-        #expect(state.buttons.count == 19)
+        #expect(state.buttons.count == 21)
         #expect(state.buttons.map(\.id) == ButtonID.allCases.map(\.rawValue))
-        #expect(state.buttons.last?.id == "share")
+        #expect(state.buttons.last?.id == "r4")
         #expect(state.layer == "base")
         #expect(Self.state(layer: .options).layer == "options")
     }
@@ -78,11 +78,11 @@ import Testing
         #expect(Self.state(selected: nil).buttons.allSatisfy { !$0.selected })
     }
 
-    /// Cenário "Sem modificadores": nenhum botão herdado nem modificador.
+    /// Cenário "Sem modificadores": nenhum botão herdado nem modificador, fora os traseiros, que seguem a gravação deles.
     @Test func semModificadores() {
         let config = ShortcutConfig(modifiers: [:], layers: [nil: [.cross: .openPalette]])
         let state = Self.state(config: config)
-        let kinds = Set(state.buttons.map(\.kind))
+        let kinds = Set(state.buttons.filter { !["l4", "r4"].contains($0.id) }.map(\.kind))
         #expect(!kinds.contains(.inherited))
         #expect(!kinds.contains(.modifier))
         #expect(kinds == [.fixed, .own])
@@ -107,7 +107,7 @@ import Testing
         #expect(object.keys.sorted() == ["buttons", "controller", "layer"])
         #expect(object["controller"] as? String == "dualSense")
         let buttons = try #require(object["buttons"] as? [[String: Any]])
-        #expect(buttons.count == 19)
+        #expect(buttons.count == 21)
         #expect(buttons[0].keys.sorted() == ["id", "kind", "label", "problem", "selected", "summary"])
         #expect(buttons[0]["kind"] as? String == "own")
         #expect(buttons[0]["selected"] as? Bool == true)
@@ -119,12 +119,13 @@ import Testing
     }
 
     /// Os 18 rótulos de `EditorLabels.swift` da feature 003, agora no núcleo (D-13), mais o Share (`007-controle-ipega` RN-13).
-    @Test func rotulosDos19Botoes() {
+    @Test func rotulosDosBotoes() {
         let expected: [ButtonID: String] = [
             .cross: "✕", .circle: "○", .square: "□", .triangle: "△",
             .l1: "L1", .r1: "R1", .l2: "L2", .r2: "R2", .l3: "L3", .r3: "R3",
             .options: "Options", .create: "Create", .ps: "PS", .touchpadClick: "Touchpad",
             .dpadUp: "↑", .dpadDown: "↓", .dpadLeft: "←", .dpadRight: "→", .share: "Share",
+            .l4: "L4", .r4: "R4",
         ]
         #expect(expected.count == ButtonID.allCases.count)
         for button in ButtonID.allCases {
@@ -159,7 +160,7 @@ import Testing
     @Test func dualShock4NaFigura() {
         let state = Self.state(model: .dualShock4)
         #expect(state.controller == "dualShock4")
-        #expect(state.buttons.count == 19)
+        #expect(state.buttons.count == 21)
         #expect(state.buttons.map(\.id) == ButtonID.allCases.map(\.rawValue))
         let touchpad = Self.button(.touchpadClick, in: state)
         #expect(touchpad.kind == .fixed)

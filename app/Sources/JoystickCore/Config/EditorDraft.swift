@@ -27,7 +27,7 @@ public enum EditorWarning: Equatable, Sendable {
 
 /// Operação recusada pelo rascunho, com o motivo exibido ao usuário (RF-14, RN-12).
 public enum EditorOperationError: Error, Equatable, Sendable {
-    case lastPaletteItem, paletteFull, multiline, textTooLong, labelTooLong, pointerButton
+    case lastPaletteItem, paletteFull, multiline, textTooLong, labelTooLong, pointerButton, paddle
 
     public var message: String {
         switch self {
@@ -37,6 +37,7 @@ public enum EditorOperationError: Error, Equatable, Sendable {
         case .textTooLong: "O texto aceita no máximo \(ShortcutsDocument.maxTextLength) caracteres."
         case .labelTooLong: "O rótulo aceita no máximo \(ShortcutsDocument.maxLabelLength) caracteres."
         case .pointerButton: "R1, R2 e o clique do touchpad são cliques fixos."
+        case .paddle: "L4 e R4 não podem ser modificadores: o controle os solta sozinho."
         }
     }
 }
@@ -115,6 +116,7 @@ public struct EditorDraft: Equatable, Sendable {
     /// das camadas, porque modificador não tem ação (RN-04); ações reais permanecem e aparecem como problema até serem
     /// removidas (RF-12).
     public mutating func setModifier(_ button: ButtonID, keys: Set<KeyModifier>) throws {
+        guard !button.isPaddle else { throw EditorOperationError.paddle }
         guard !ShortcutConfig.pointerButtons.contains(button) else { throw EditorOperationError.pointerButton }
         if document.shortcuts.modifiers[button] == nil {
             let layers = document.shortcuts.layers.keys.filter { document.shortcuts.layers[$0]?[button] == TriggerAction.none }

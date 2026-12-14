@@ -154,7 +154,9 @@ body {
    botão de captura do Ipega (o Share do DualShock 4 ocupa a posição do Create e aparece como Create); o Ipega não tem
    touchpad. A lista de seletores oculta o grupo do SVG e o balão. */
 .figure[data-controller="dualSense"] [data-button="share"],
-.figure[data-controller="dualShock4"] [data-button="share"] {
+.figure[data-controller="dualShock4"] [data-button="share"],
+.figure:not([data-controller="dualShock4"]) [data-button="l4"],
+.figure:not([data-controller="dualShock4"]) [data-button="r4"] {
   display: none;
 }
 

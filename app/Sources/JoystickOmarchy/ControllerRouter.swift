@@ -14,7 +14,7 @@ final class ControllerRouter {
     private var registry = ActiveControllerRegistry<ObjectIdentifier>()
     /// Filtro de rajadas do DualShock 4 (`BUG-20260922-33HN`), por controle.
     private var debouncers: [ObjectIdentifier: ButtonDebouncer] = [:]
-    /// Botões traseiros do GameSir, por controle, e os botões à espera de saber se o L1 é de um deles.
+    /// Botões traseiros do GameSir, por controle, e os eventos à espera de saber se o L1 é de um deles.
     private var paddles: [ObjectIdentifier: PaddleFilter] = [:]
     private var waiting: [(button: ButtonID, pressed: Bool, time: UInt64)] = []
     private var waitingFlush: DispatchWorkItem?
@@ -115,6 +115,7 @@ final class ControllerRouter {
         waitingFlush?.cancel()
         waitingFlush = nil
         waiting.removeAll()
+        for key in paddles.keys { paddles[key]?.reset() }
         windowLayer = WindowLayer()
         shortcuts.releaseAll()
         clicks.releaseAll().forEach(pointer.post)
@@ -143,13 +144,12 @@ final class ControllerRouter {
         if registry.isActive(key) { palette.noteActivity() }
         switch change {
         case .button(let button, let pressed):
+            // O soltar é medido antes do filtro de rajadas, que o atrasa.
+            if !pressed { settlePaddle(button, from: key, time: time) }
             if let model = registry.info(for: key)?.model, ButtonDebouncer.applies(to: button, model: model),
-               !debounce(button, pressed: pressed, from: key, time: time) {
-                if !pressed { trackPaddle(button, pressed: false, from: key, time: time) }
-                return
-            }
+               !debounce(button, pressed: pressed, from: key, time: time) { return }
+            if pressed, holdPaddle(button, from: key, time: time) { return }
             route(button, pressed: pressed, from: key, time: time)
-            trackPaddle(button, pressed: pressed, from: key, time: time)
         case .leftStick(let x, let y):
             guard registry.isActive(key), !gameMode.isActive else { return }
             let stick = Normalization.stick(x: x, y: y, deadzone: settings.deadzone)
@@ -170,21 +170,28 @@ final class ControllerRouter {
         }
     }
 
-    /// Tira o L1 da camada enquanto ele for da gravação de um botão traseiro. O soltar é medido antes do filtro de
-    /// rajadas, que o atrasa.
-    private func trackPaddle(_ button: ButtonID, pressed: Bool, from key: ObjectIdentifier, time: UInt64) {
-        guard registry.isActive(key), !gameMode.isActive,
-              let effect = pressed ? paddles[key]?.press(button, at: time) : paddles[key]?.release(button, at: time) else { return }
-        let modifier = PaddleFilter.modifier
-        switch effect {
-        case .none: break
-        case .lift: if shortcuts.heldModifiers.contains(modifier) { shortcuts.handle(modifier, pressed: false) }
-        case .restore:
-            if shortcuts.isModifier(modifier), registry.pressed.contains(modifier), onIdentify == nil, !palette.isOpen {
-                shortcuts.handle(modifier, pressed: true)
+    /// Retém o botão que veio no ritmo de um botão traseiro, até o soltar decidir.
+    private func holdPaddle(_ button: ButtonID, from key: ObjectIdentifier, time: UInt64) -> Bool {
+        guard registry.isActive(key), !gameMode.isActive, paddles[key]?.press(button, at: time) == true else { return false }
+        waiting.append((button, true, time))
+        scheduleFlush(afterNs: PaddleFilter.decisionNs(for: button), from: key)
+        return true
+    }
+
+    /// Decide o botão retido. Se era um traseiro, ele toma o lugar do botão gravado, como um toque único e sem o L1.
+    private func settlePaddle(_ button: ButtonID, from key: ObjectIdentifier, time: UInt64) {
+        guard registry.isActive(key), !gameMode.isActive, let outcome = paddles[key]?.release(button, at: time) else { return }
+        switch outcome {
+        case .none: return
+        case .hand: break
+        case .paddle(let paddle):
+            let modifier = PaddleFilter.modifier
+            if shortcuts.heldModifiers.contains(modifier) { shortcuts.handle(modifier, pressed: false) }
+            if let index = waiting.firstIndex(where: { $0.button == button && $0.pressed }) {
+                waiting.replaceSubrange(index...index, with: [(paddle, true, time), (paddle, false, time)])
             }
         }
-        if effect == .lift { flushWaiting(from: key) }
+        flushWaiting(from: key)
     }
 
     /// Entrega o botão, ou o retém enquanto o L1 recém-apertado ainda puder ser de um botão traseiro.
@@ -193,22 +200,28 @@ final class ControllerRouter {
             return deliver(button, pressed: pressed, from: key, time: time)
         }
         if button == PaddleFilter.modifier { flushWaiting(from: key) }
-        if waiting.contains(where: { $0.button == button }) {
+        let isModifier = shortcuts.isModifier(button)
+        if waiting.contains(where: { $0.button == button }) || (paddles[key]?.isUndecided == true && (pressed || isModifier)) {
             waiting.append((button, pressed, time))
-        } else if pressed, !shortcuts.isModifier(button), let delay = paddles[key]?.delayNs(for: button, at: time) {
+        } else if pressed, !isModifier, let delay = paddles[key]?.delayNs(for: button, at: time) {
             waiting.append((button, pressed, time))
-            guard waitingFlush == nil else { return }
-            let item = DispatchWorkItem { [weak self] in self?.flushWaiting(from: key) }
-            waitingFlush = item
-            queue.asyncAfter(deadline: .now() + .nanoseconds(Int(delay)), execute: item)
+            if waitingFlush == nil { scheduleFlush(afterNs: delay, from: key) }
         } else {
             deliver(button, pressed: pressed, from: key, time: time)
         }
     }
 
+    private func scheduleFlush(afterNs delay: UInt64, from key: ObjectIdentifier) {
+        waitingFlush?.cancel()
+        let item = DispatchWorkItem { [weak self] in self?.flushWaiting(from: key) }
+        waitingFlush = item
+        queue.asyncAfter(deadline: .now() + .nanoseconds(Int(delay)), execute: item)
+    }
+
     private func flushWaiting(from key: ObjectIdentifier) {
         waitingFlush?.cancel()
         waitingFlush = nil
+        paddles[key]?.expire()
         let events = waiting
         waiting.removeAll()
         for event in events { deliver(event.button, pressed: event.pressed, from: key, time: event.time) }
