@@ -7,18 +7,30 @@ import JoystickCore
 /// O deslocamento é relativo: quem limita o cursor às telas é o compositor. Todo acesso ocorre na fila `input`.
 final class VirtualPointer {
     static let name = "joystick-ai-pointer"
-    /// `ScrollMapper` usa 20 px por linha e um entalhe de roda rola cerca de 3 linhas: 120 unidades para 60 px.
-    private static let hiResPerPixel: Int32 = 2
-    private static let hiResPerDetent: Int32 = 120
+    static let scrollName = "joystick-ai-scroll"
+    /// Pausa na rolagem que permite rearmar o botão sem atrasar o gesto seguinte.
+    private static let rearmDelay = DispatchTimeInterval.milliseconds(500)
 
+    private let queue: DispatchQueue
     private let device: UInputDevice
-    private var wheelRest: (vertical: Int32, horizontal: Int32) = (0, 0)
+    /// A rolagem não usa a roda porque o Hyprland junta os passos finos dela em entalhes inteiros, e a página anda aos
+    /// saltos. Este dispositivo se apresenta como trackpoint, cujo movimento, com o botão de rolagem apertado, a
+    /// libinput entrega como rolagem contínua, pixel a pixel.
+    private let scroller: UInputDevice
+    private var rearm: DispatchWorkItem?
 
-    init() throws {
+    init(queue: DispatchQueue) throws {
+        self.queue = queue
         device = try UInputDevice(jl_pointer_create(Self.name))
+        scroller = try UInputDevice(jl_scroll_create(Self.scrollName))
+        // O compositor leva um instante para abrir o dispositivo, e um aperto anterior a isso se perde.
+        queue.asyncAfter(deadline: .now() + .seconds(1)) { [weak self] in self?.holdScrollButton() }
     }
 
-    func close() { device.close() }
+    func close() {
+        device.close()
+        scroller.close()
+    }
 
     func move(by delta: PointDelta) {
         write([(EV_REL, REL_X, Int32(delta.dx)), (EV_REL, REL_Y, Int32(delta.dy))])
@@ -34,19 +46,27 @@ final class VirtualPointer {
 
     /// Recebe pixels na convenção do `ScrollMapper`: vertical negativo desce e horizontal negativo vai à direita.
     func scroll(vertical: Int32, horizontal: Int32) {
-        guard vertical != 0 || horizontal != 0 else { return }
-        let v = vertical * Self.hiResPerPixel, h = -horizontal * Self.hiResPerPixel
-        wheelRest.vertical += v
-        wheelRest.horizontal += h
-        // O kernel pede os dois eixos: o de alta resolução e o clássico, a cada entalhe completo.
-        let detentV = wheelRest.vertical / Self.hiResPerDetent, detentH = wheelRest.horizontal / Self.hiResPerDetent
-        wheelRest.vertical -= detentV * Self.hiResPerDetent
-        wheelRest.horizontal -= detentH * Self.hiResPerDetent
-        write([(EV_REL, REL_WHEEL_HI_RES, v), (EV_REL, REL_WHEEL, detentV),
-               (EV_REL, REL_HWHEEL_HI_RES, h), (EV_REL, REL_HWHEEL, detentH)])
+        rearm?.cancel()
+        rearm = nil
+        scroller.write([(EV_REL, REL_X, -horizontal), (EV_REL, REL_Y, -vertical)].filter { $0.2 != 0 })
     }
 
-    func resetScroll() { wheelRest = (0, 0) }
+    /// O botão fica apertado entre os gestos, porque a libinput descarta os primeiros 200 ms depois de cada aperto.
+    /// Ele é reapertado numa pausa, para voltar a valer se o compositor tiver reaberto o dispositivo.
+    func endScroll() {
+        rearm?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            self?.rearm = nil
+            self?.holdScrollButton()
+        }
+        rearm = item
+        queue.asyncAfter(deadline: .now() + Self.rearmDelay, execute: item)
+    }
+
+    private func holdScrollButton() {
+        scroller.write([(EV_KEY, BTN_TASK, 0)])
+        scroller.write([(EV_KEY, BTN_TASK, 1)])
+    }
 
     private func write(_ events: [(type: Int32, code: Int32, value: Int32)]) {
         device.write(events.filter { $0.type != EV_REL || $0.value != 0 })

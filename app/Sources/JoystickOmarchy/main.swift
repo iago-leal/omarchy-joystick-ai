@@ -17,7 +17,7 @@ let queue = DispatchQueue(label: "input", qos: .userInteractive)
 let pointer: VirtualPointer
 let keyboard: VirtualKeyboard
 do {
-    pointer = try VirtualPointer()
+    pointer = try VirtualPointer(queue: queue)
     keyboard = try VirtualKeyboard()
 } catch {
     warn("sem acesso a /dev/uinput (\(error.localizedDescription)); rode o setup.sh do plugin")

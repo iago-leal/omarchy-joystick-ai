@@ -50,11 +50,24 @@ int jl_pointer_create(const char *name) {
     int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) return -errno;
     const int keys[] = {BTN_LEFT, BTN_RIGHT, BTN_MIDDLE};
-    const int rels[] = {REL_X, REL_Y, REL_WHEEL, REL_HWHEEL, REL_WHEEL_HI_RES, REL_HWHEEL_HI_RES};
+    const int rels[] = {REL_X, REL_Y};
     int failed = ioctl(fd, UI_SET_EVBIT, EV_KEY) < 0 || ioctl(fd, UI_SET_EVBIT, EV_REL) < 0;
     for (unsigned i = 0; i < sizeof(keys) / sizeof(*keys); i++) failed |= ioctl(fd, UI_SET_KEYBIT, keys[i]) < 0;
     for (unsigned i = 0; i < sizeof(rels) / sizeof(*rels); i++) failed |= ioctl(fd, UI_SET_RELBIT, rels[i]) < 0;
     return finish_device(fd, name, 0x5953, failed);
+}
+
+int jl_scroll_create(const char *name) {
+    int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) return -errno;
+    // Sem BTN_MIDDLE, a libinput usa BTN_TASK como botão de rolagem; com ele, um clique vazado colaria texto.
+    const int keys[] = {BTN_LEFT, BTN_RIGHT, BTN_TASK};
+    int failed = ioctl(fd, UI_SET_EVBIT, EV_KEY) < 0 || ioctl(fd, UI_SET_EVBIT, EV_REL) < 0;
+    for (unsigned i = 0; i < sizeof(keys) / sizeof(*keys); i++) failed |= ioctl(fd, UI_SET_KEYBIT, keys[i]) < 0;
+    failed |= ioctl(fd, UI_SET_RELBIT, REL_X) < 0 || ioctl(fd, UI_SET_RELBIT, REL_Y) < 0;
+    failed |= ioctl(fd, UI_SET_PROPBIT, INPUT_PROP_POINTER) < 0;
+    failed |= ioctl(fd, UI_SET_PROPBIT, INPUT_PROP_POINTING_STICK) < 0;
+    return finish_device(fd, name, 0x5955, failed);
 }
 
 int jl_keyboard_create(const char *name, const uint16_t *keys, int count) {

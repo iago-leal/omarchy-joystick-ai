@@ -119,10 +119,10 @@ final class ControllerRouter {
         shortcuts.releaseAll()
         clicks.releaseAll().forEach(pointer.post)
         _ = engine.setLeftStick(x: 0, y: 0, pressed: [])
+        if isScrolling { pointer.endScroll() }
         _ = engine.setRightStick(x: 0, y: 0)
         scroll.reset()
         scrollAxis = ScrollAxisLock()
-        pointer.resetScroll()
         stopTimer()
     }
 
@@ -158,11 +158,13 @@ final class ControllerRouter {
             guard registry.isActive(key), !gameMode.isActive else { return }
             let raw = Normalization.stick(x: x, y: y, deadzone: settings.deadzone)
             let stick = scrollAxis.filter(x: raw.x, y: raw.y)
+            let wasScrolling = isScrolling
             let out = engine.setRightStick(x: stick.x, y: stick.y)
             if out.scrollOnset {
                 scroll.reset()
-                pointer.resetScroll()
                 scrollStep(dt: PointerMotionEngine.tickInterval)
+            } else if wasScrolling, !isScrolling {
+                pointer.endScroll()
             }
             apply(out)
         }
@@ -275,9 +277,11 @@ final class ControllerRouter {
         scrollStep(dt: dt)
     }
 
+    private var isScrolling: Bool { engine.state.rightStick != (0, 0) }
+
     private func scrollStep(dt: Double) {
+        guard isScrolling else { return }
         let stick = engine.state.rightStick
-        guard stick.x != 0 || stick.y != 0 else { return }
         let step = scroll.step(x: stick.x, y: stick.y, dt: dt,
                                precision: PointerMotionEngine.precisionActive(pressed: registry.pressed))
         pointer.scroll(vertical: step.vertical, horizontal: step.horizontal)
